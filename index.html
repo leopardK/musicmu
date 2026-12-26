@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>뮤직 무드 디스플레이 - 감성 음악 비주얼라이저</title>
+    <!-- Tailwind CSS 로드 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Noto Sans KR -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* 기본 폰트 및 스크롤 방지 */
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            font-family: 'Inter', 'Noto Sans KR', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background-color: #09090b;
+            color: #f4f4f5;
+            user-select: none;
+        }
+
+        /* 앰비언트 배경 그라데이션 애니메이션 */
+        @keyframes floatBlob1 {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(8%, 12%) scale(1.15); }
+            66% { transform: translate(-6%, 5%) scale(0.95); }
+        }
+        @keyframes floatBlob2 {
+            0%, 100% { transform: translate(0, 0) scale(1.1); }
+            33% { transform: translate(-10%, -8%) scale(0.9); }
+            66% { transform: translate(7%, -12%) scale(1.2); }
+        }
+        @keyframes floatBlob3 {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); }
+            50% { transform: translate(-45%, -55%) scale(1.25); }
+        }
+        .blob-1 { animation: floatBlob1 18s ease-in-out infinite; }
+        .blob-2 { animation: floatBlob2 22s ease-in-out infinite; }
+        .blob-3 { animation: floatBlob3 15s ease-in-out infinite; }
+
+        /* LP 바이닐 회전 애니메이션 */
+        @keyframes spinVinyl {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .vinyl-spin {
+            animation: spinVinyl 14s linear infinite;
+        }
+        .vinyl-paused {
+            animation-play-state: paused;
+        }
+
+        /* 사실적인 바이닐 홈(Groove) 질감 */
+        .vinyl-disc {
+            background:
+                repeating-radial-gradient(
+                    circle at center,
+                    rgba(255, 255, 255, 0.03) 0px,
+                    rgba(255, 255, 255, 0.03) 1px,
+                    rgba(0, 0, 0, 0.4) 2px,
+                    rgba(18, 18, 22, 0.95) 3px
+                ),
+                conic-gradient(
+                    from 45deg,
+                    #18181b 0deg,
+                    #27272a 35deg,
+                    #09090b 80deg,
+                    #18181b 140deg,
+                    #3f3f46 210deg,
+                    #09090b 260deg,
+                    #27272a 315deg,
+                    #18181b 360deg
+                );
+            box-shadow:
+                0 25px 60px -15px rgba(0, 0, 0, 0.9),
+                inset 0 0 0 2px rgba(255, 255, 255, 0.08),
+                inset 0 0 40px rgba(0, 0, 0, 0.8);
+        }
+
+        /* 바이닐 빛 반사 */
+        .vinyl-sheen {
+            background: conic-gradient(
+                from 0deg,
+                transparent 0deg,
+                rgba(255, 255, 255, 0.09) 25deg,
+                transparent 55deg,
+                transparent 180deg,
+                rgba(255, 255, 255, 0.07) 205deg,
+                transparent 235deg,
+                transparent 360deg
+            );
+        }
+
+        /* 글래스모피즘 패널 */
+        .glass-panel {
+            background: rgba(18, 18, 22, 0.65);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+
+        /* 클래식 아이팟 바디 메탈 질감 */
+        .ipod-body {
+            background: linear-gradient(145deg, #2b2b30 0%, #1a1a1e 50%, #121215 100%);
+            box-shadow:
+                0 30px 70px rgba(0, 0, 0, 0.8),
+                inset 0 1px 1px rgba(255, 255, 255, 0.25),
+                inset 0 -2px 6px rgba(0, 0, 0, 0.8);
+        }
+        .ipod-wheel {
+            background: radial-gradient(circle at 30% 30%, #3a3a40 0%, #202024 100%);
+            box-shadow:
+                inset 0 2px 5px rgba(255, 255, 255, 0.12),
+                inset 0 -3px 8px rgba(0, 0, 0, 0.6),
+                0 4px 12px rgba(0, 0, 0, 0.5);
+        }
+
+        /* 커스텀 스크롤바 (가사 영역 등) */
+        .custom-scroll::-webkit-scrollbar {
+            width: 4px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 999px;
+        }
+
+        /* UI 숨기기 모드 전환 애니메이션 */
+        .ui-chrome {
+            transition: opacity 0.45s cubic-bezier(0.16, 1, 0.3, 1), transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        body.zen-mode .ui-chrome {
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(10px);
+        }
+        body.zen-mode .ui-chrome-top {
+            transform: translateY(-10px);
+        }
+        body.zen-mode {
+            cursor: none;
+        }
+
+        /* 톤암 부드러운 움직임 */
+        .tonearm {
+            transform-origin: 85% 15%;
+            transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .tonearm-playing {
+            transform: rotate(22deg);
+        }
+        .tonearm-idle {
+            transform: rotate(0deg);
+        }
+    </style>
+</head>
+<body class="relative w-screen h-screen bg-zinc-950 text-zinc-100 select-none overflow-hidden">
+
+    <!-- ==================== 앰비언트 배경 레이어 ==================== -->
+    <div id="ambient-bg" class="fixed inset-0 z-0 overflow-hidden pointer-events-none">
+        <!-- 앨범 커버 블러 배경 (업로드 또는 기본값 반영) -->
+        <div id="bg-cover-blur" class="absolute inset-0 bg-cover bg-center scale-110 opacity-35 blur-3xl transition-all duration-1000"></div>
+        <!-- 움직이는 그라데이션 오브 -->
+        <div id="blob1" class="blob-1 absolute -top-24 -left-24 w-[55vw] h-[55vw] rounded-full opacity-45 blur-[100px] bg-indigo-600/60 transition-colors duration-1000"></div>
+        <div id="blob2" class="blob-2 absolute -bottom-24 -right-24 w-[60vw] h-[60vw] rounded-full opacity-40 blur-[110px] bg-rose-600/50 transition-colors duration-1000"></div>
+        <div id="blob3" class="blob-3 absolute top-1/2 left-1/2 w-[45vw] h-[45vw] rounded-full opacity-30 blur-[120px] bg-violet-500/40 transition-colors duration-1000"></div>
+        <!-- 미세한 다크 비네팅 -->
+        <div class="absolute inset-0 bg-gradient-to-b from-black/40 via-black/20 to-black/70"></div>
+    </div>
+
+    <!-- ==================== 상단 헤더 & 테마 전환 바 ==================== -->
+    <header class="ui-chrome ui-chrome-top fixed top-0 left-0 right-0 z-30 flex flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-6 sm:py-4">
+        <!-- 좌측: 현재 앱 타이틀 -->
+        <div class="flex items-center gap-2.5 glass-panel px-3.5 py-2 rounded-2xl">
+            <span class="relative flex h-2.5 w-2.5">
+                <span id="live-dot-ping" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                <span id="live-dot" class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400"></span>
+            </span>
+            <span class="text-xs sm:text-sm font-semibold tracking-wide text-zinc-100">뮤직 무드</span>
+            <span id="mic-badge" class="hidden text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-rose-500/20 text-rose-300 border border-rose-500/30">마이크 반응 중</span>
+        </div>
+
+        <!-- 중앙: 4가지 테마 전환 버튼 -->
+        <nav class="glass-panel flex items-center gap-1 p-1 rounded-2xl order-3 w-full justify-center sm:order-2 sm:w-auto">
+            <button data-theme="lp" class="theme-btn flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium transition-all duration-200 bg-white/15 text-white shadow-sm">
+                <i data-lucide="disc-3" class="w-3.5 h-3.5"></i>
+                <span>LP 턴테이블</span>
+            </button>
+            <button data-theme="ipod" class="theme-btn flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium transition-all duration-200 text-zinc-400 hover:text-zinc-100 hover:bg-white/5">
+                <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
+                <span>클래식 MP3</span>
+            </button>
+            <button data-theme="clock" class="theme-btn flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium transition-all duration-200 text-zinc-400 hover:text-zinc-100 hover:bg-white/5">
+                <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+                <span>모던 시계</span>
+            </button>
+            <button data-theme="visualizer" class="theme-btn flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium transition-all duration-200 text-zinc-400 hover:text-zinc-100 hover:bg-white/5">
+                <i data-lucide="audio-waveform" class="w-3.5 h-3.5"></i>
+                <span>비주얼라이저</span>
+            </button>
+        </nav>
+
+        <!-- 우측: 편의 기능 버튼들 -->
+        <div class="flex items-center gap-1.5 order-2 sm:order-3">
+            <!-- 마이크 연동 토글 -->
+            <button id="btn-mic" title="마이크 소리에 반응하기" class="glass-panel flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-medium text-zinc-200 hover:bg-white/10 transition-all active:scale-95">
+                <i data-lucide="mic-off" class="w-4 h-4" id="icon-mic"></i>
+                <span class="hidden md:inline" id="label-mic">마이크 꺼짐</span>
+            </button>
+            <!-- 곡 정보 / 설정 패널 열기 -->
+            <button id="btn-settings" title="곡 정보 및 설정" class="glass-panel flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-medium text-zinc-200 hover:bg-white/10 transition-all active:scale-95">
+                <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+                <span class="hidden md:inline">설정</span>
+            </button>
+            <!-- UI 숨기기 (집중 모드) -->
+            <button id="btn-zen" title="UI 숨기기 (단축키 H)" class="glass-panel p-2 rounded-2xl text-zinc-200 hover:bg-white/10 transition-all active:scale-95">
+                <i data-lucide="eye-off" class="w-4 h-4"></i>
+            </button>
+            <!-- 전체화면 전환 -->
+            <button id="btn-fullscreen" title="전체화면 전환 (단축키 F)" class="glass-panel p-2 rounded-2xl text-zinc-200 hover:bg-white/10 transition-all active:scale-95">
+                <i data-lucide="maximize" class="w-4 h-4" id="icon-fullscreen"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- 집중 모드(UI 숨김) 해제 안내 토스트 -->
+    <div id="zen-hint" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 px-4 py-2 rounded-full bg-black/70 border border-white/15 backdrop-blur-md text-xs text-zinc-200 opacity-0 pointer-events-none transition-opacity duration-500">
+        화면을 클릭하거나 <kbd class="px-1.5 py-0.5 rounded bg-white/15 font-mono text-[10px]">H</kbd> 키를 누르면 UI가 다시 나타납니다
+    </div>
+
+    <!-- 알림 메시지 박스 (alert 대체) -->
+    <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl glass-panel text-xs sm:text-sm text-zinc-100 shadow-2xl opacity-0 pointer-events-none transition-all duration-300 flex items-center gap-2">
+        <i data-lucide="info" class="w-4 h-4 text-sky-400"></i>
+        <span id="toast-msg">알림 메시지</span>
+    </div>
+
+    <!-- ==================== 메인 디스플레이 영역 ==================== -->
+    <main class="relative z-10 w-full h-full flex items-center justify-center p-4 sm:p-8 pt-24 sm:pt-20">
+
+        <!-- 1. LP 턴테이블 모드 -->
+        <section id="theme-lp" class="theme-view w-full max-w-5xl flex flex-col lg:flex-row items-center justify-center gap-8 lg:gap-16 transition-all duration-500">
+            <!-- 바이닐 + 톤암 -->
+            <div class="relative flex items-center justify-center">
+                <!-- 오디오 반응형 후광(Glow) -->
+                <div id="lp-glow" class="absolute inset-0 rounded-full bg-gradient-to-tr from-indigo-500/40 via-purple-500/30 to-rose-500/40 blur-3xl scale-95 transition-transform duration-100"></div>
+
+                <!-- LP 판 본체 -->
+                <div id="vinyl-record" class="vinyl-disc vinyl-spin relative w-64 h-64 sm:w-80 sm:h-80 md:w-96 md:h-96 rounded-full flex items-center justify-center cursor-pointer" title="클릭하여 회전 일시정지/재개">
+                    <!-- 빛 반사 오버레이 -->
+                    <div class="vinyl-sheen absolute inset-0 rounded-full pointer-events-none"></div>
+                    <!-- 중앙 라벨 (앨범 커버) -->
+                    <div class="relative w-28 h-28 sm:w-36 sm:h-36 md:w-44 md:h-44 rounded-full overflow-hidden border-4 border-zinc-900/90 shadow-inner flex items-center justify-center">
+                        <img class="js-cover-img w-full h-full object-cover" alt="앨범 커버">
+                        <!-- 중앙 스핀들 구멍 -->
+                        <div class="absolute w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full bg-zinc-950 border border-white/25 shadow-inner"></div>
+                    </div>
+                </div>
+
+                <!-- 톤암 (SVG) -->
+                <svg class="tonearm tonearm-playing absolute -top-4 -right-6 sm:-top-6 sm:-right-10 w-28 h-48 sm:w-36 sm:h-64 pointer-events-none drop-shadow-2xl" viewBox="0 0 120 220" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <!-- 피벗 베이스 -->
+                    <circle cx="95" cy="30" r="20" fill="#27272a" stroke="#52525b" stroke-width="2"/>
+                    <circle cx="95" cy="30" r="10" fill="#a1a1aa"/>
+                    <circle cx="95" cy="30" r="4" fill="#18181b"/>
+                    <!-- 톤암 바 -->
+                    <path d="M95 30 L72 150 L58 175" stroke="#d4d4d8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M95 30 L72 150 L58 175" stroke="#71717a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <!-- 헤드셸 / 바늘 -->
+                    <rect x="44" y="168" width="22" height="32" rx="4" transform="rotate(28 55 184)" fill="#18181b" stroke="#a1a1aa" stroke-width="1.5"/>
+                    <line x1="50" y1="196" x2="46" y2="203" stroke="#e4e4e7" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+            </div>
+
+            <!-- 곡 정보 & 가사 메모 -->
+            <div class="flex flex-col items-center lg:items-start text-center lg:text-left max-w-md w-full px-2">
+                <span class="inline-flex items-center gap-1.5 text-[11px] font-medium tracking-widest uppercase text-zinc-400 mb-2">
+                    <span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>
+                    NOW PLAYING
+                </span>
+                <h1 class="js-song-title text-2xl sm:text-4xl font-bold tracking-tight text-white mb-1.5 line-clamp-2">Midnight Mood</h1>
+                <p class="js-song-artist text-base sm:text-lg text-zinc-300 font-light mb-5">Apple Music 감상 중</p>
+
+                <!-- 가사 / 메모 카드 -->
+                <div class="js-lyrics-box w-full glass-panel rounded-2xl p-4 max-h-40 overflow-y-auto custom-scroll text-left">
+                    <p class="js-lyrics-text text-xs sm:text-sm leading-relaxed text-zinc-300 whitespace-pre-line">조용히 흐르는 음악과 함께
+잠시 쉬어가는 시간.</p>
+                </div>
+
+                <!-- LP 회전 상태 버튼 -->
+                <div class="mt-4 flex items-center gap-2 text-xs text-zinc-400">
+                    <button id="btn-toggle-spin" class="glass-panel px-3 py-1.5 rounded-xl hover:bg-white/10 text-zinc-200 transition flex items-center gap-1.5">
+                        <i data-lucide="pause" class="w-3.5 h-3.5" id="icon-spin"></i>
+                        <span id="label-spin">턴테이블 정지</span>
+                    </button>
+                    <span class="js-clock-mini font-mono text-zinc-400 ml-2">12:00</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. 클래식 아이팟 / MP3 플레이어 모드 -->
+        <section id="theme-ipod" class="theme-view hidden w-full flex flex-col items-center justify-center transition-all duration-500">
+            <div class="ipod-body relative w-[300px] sm:w-[340px] rounded-[36px] p-5 sm:p-6 border border-white/15 flex flex-col items-center gap-6">
+                <!-- 상단 LCD 액정 화면 -->
+                <div class="w-full h-[220px] sm:h-[245px] rounded-xl bg-zinc-950 border-4 border-black/80 overflow-hidden shadow-inner flex flex-col">
+                    <!-- LCD 상태 바 -->
+                    <div class="flex items-center justify-between px-3 py-1.5 bg-zinc-900/90 border-b border-white/10 text-[10px] font-medium text-zinc-300">
+                        <span>Now Playing</span>
+                        <span class="js-clock-mini font-mono">12:00</span>
+                        <div class="flex items-center gap-1">
+                            <span class="w-4 h-2 rounded-sm border border-zinc-400 p-[1px] flex items-center">
+                                <span class="w-3/4 h-full bg-emerald-400 rounded-[1px]"></span>
+                            </span>
+                        </div>
+                    </div>
+                    <!-- LCD 메인 콘텐츠 -->
+                    <div class="flex-1 flex flex-col items-center justify-center p-4 bg-gradient-to-b from-zinc-900 to-black text-center relative">
+                        <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-lg overflow-hidden shadow-xl border border-white/10 mb-3">
+                            <img class="js-cover-img w-full h-full object-cover" alt="앨범 커버">
+                        </div>
+                        <h2 class="js-song-title text-sm sm:text-base font-bold text-white truncate w-full">Midnight Mood</h2>
+                        <p class="js-song-artist text-xs text-zinc-400 truncate w-full mt-0.5">Apple Music 감상 중</p>
+                        <!-- 데코용 미니 스펙트럼 바 -->
+                        <div id="ipod-bars" class="mt-3 flex items-end justify-center gap-1 h-4">
+                            <span class="w-1 bg-sky-400 rounded-full h-2"></span>
+                            <span class="w-1 bg-sky-400 rounded-full h-4"></span>
+                            <span class="w-1 bg-sky-400 rounded-full h-1.5"></span>
+                            <span class="w-1 bg-sky-400 rounded-full h-3"></span>
+                            <span class="w-1 bg-sky-400 rounded-full h-2.5"></span>
+                            <span class="w-1 bg-sky-400 rounded-full h-3.5"></span>
+                            <span class="w-1 bg-sky-400 rounded-full h-1.5"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 하단 클래식 클릭 휠 -->
+                <div class="ipod-wheel relative w-44 h-44 sm:w-48 sm:h-48 rounded-full flex items-center justify-center">
+                    <span class="absolute top-4 text-[10px] font-bold tracking-widest text-zinc-300/80">MENU</span>
+                    <button id="ipod-prev" title="이전 테마" class="absolute left-4 text-zinc-300/80 hover:text-white transition p-2">
+                        <i data-lucide="skip-back" class="w-4 h-4"></i>
+                    </button>
+                    <button id="ipod-next" title="다음 테마" class="absolute right-4 text-zinc-300/80 hover:text-white transition p-2">
+                        <i data-lucide="skip-forward" class="w-4 h-4"></i>
+                    </button>
+                    <button id="ipod-play" title="설정 열기" class="absolute bottom-4 text-zinc-300/80 hover:text-white transition p-2">
+                        <i data-lucide="play-pause" class="w-4 h-4"></i>
+                    </button>
+                    <!-- 중앙 선택 버튼 -->
+                    <button id="ipod-center" title="설정 열기" class="w-16 h-16 sm:w-18 sm:h-18 rounded-full bg-gradient-to-br from-zinc-700 to-zinc-900 border border-white/10 shadow-inner active:scale-95 transition flex items-center justify-center">
+                        <span class="text-[9px] font-semibold tracking-wider text-zinc-400">SELECT</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. 모던 다크 / 미니멀 시계 모드 -->
+        <section id="theme-clock" class="theme-view hidden w-full max-w-4xl flex flex-col items-center justify-center text-center px-4 transition-all duration-500">
+            <!-- 날짜 표시 -->
+            <p id="clock-date" class="text-sm sm:text-base font-medium tracking-widest text-zinc-300/90 mb-2">2026년 12월 26일 토요일</p>
+            <!-- 대형 디지털 시계 -->
+            <div id="clock-time" class="text-7xl sm:text-8xl md:text-[10rem] font-extrabold tracking-tighter leading-none text-white drop-shadow-2xl font-mono">
+                10:18
+            </div>
+            <div id="clock-seconds" class="text-lg sm:text-xl font-mono text-zinc-400 mt-1 tracking-widest">00</div>
+
+            <!-- 하단 현재 곡 정보 미니멀 카드 -->
+            <div class="mt-8 sm:mt-10 glass-panel rounded-3xl p-3 sm:p-4 pr-6 flex items-center gap-4 max-w-md w-full shadow-2xl">
+                <img class="js-cover-img w-14 h-14 sm:w-16 sm:h-16 rounded-2xl object-cover shadow-lg border border-white/10 flex-shrink-0" alt="앨범 커버">
+                <div class="text-left min-w-0 flex-1">
+                    <h2 class="js-song-title text-base sm:text-lg font-bold text-white truncate">Midnight Mood</h2>
+                    <p class="js-song-artist text-xs sm:text-sm text-zinc-300 truncate">Apple Music 감상 중</p>
+                </div>
+            </div>
+
+            <!-- 가사 한 줄 감상 -->
+            <p class="js-lyrics-text mt-6 max-w-xl text-sm sm:text-base text-zinc-300/80 font-light leading-relaxed whitespace-pre-line line-clamp-3">조용히 흐르는 음악과 함께
+잠시 쉬어가는 시간.</p>
+        </section>
+
+        <!-- 4. 오디오 비주얼라이저 / 스펙트럼 모드 -->
+        <section id="theme-visualizer" class="theme-view hidden w-full h-full flex flex-col items-center justify-center relative">
+            <!-- 상단 곡 정보 오버레이 -->
+            <div class="relative z-10 flex flex-col items-center text-center mb-6 sm:mb-8">
+                <img class="js-cover-img w-24 h-24 sm:w-32 sm:h-32 rounded-3xl object-cover shadow-2xl border border-white/15 mb-4" alt="앨범 커버">
+                <h1 class="js-song-title text-2xl sm:text-4xl font-bold tracking-tight text-white">Midnight Mood</h1>
+                <p class="js-song-artist text-sm sm:text-base text-zinc-300 mt-1">Apple Music 감상 중</p>
+            </div>
+
+            <!-- 고해상도 캔버스 비주얼라이저 -->
+            <div class="relative w-full max-w-4xl h-48 sm:h-64 md:h-72 px-2">
+                <canvas id="visualizer-canvas" class="w-full h-full"></canvas>
+            </div>
+
+            <!-- 모드 안내 텍스트 -->
+            <p id="viz-status-text" class="mt-4 text-xs text-zinc-400">
+                현재 <span class="text-sky-300 font-medium">앰비언트 시뮬레이션</span> 모드입니다. 상단의 마이크 버튼을 켜면 실제 소리에 반응합니다.
+            </p>
+        </section>
+
+    </main>
+
+    <!-- ==================== 우측 슬라이드 설정 드로어 ==================== -->
+    <div id="settings-backdrop" class="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm opacity-0 pointer-events-none transition-opacity duration-300"></div>
+    <aside id="settings-drawer" class="fixed top-0 right-0 bottom-0 z-50 w-full max-w-sm glass-panel border-l border-white/15 p-6 flex flex-col gap-5 overflow-y-auto custom-scroll translate-x-full transition-transform duration-300">
+        <div class="flex items-center justify-between">
+            <h2 class="text-lg font-bold text-white flex items-center gap-2">
+                <i data-lucide="sparkles" class="w-4 h-4 text-amber-300"></i>
+                화면 꾸미기
+            </h2>
+            <button id="btn-close-settings" class="p-2 rounded-xl hover:bg-white/10 text-zinc-300 transition">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <!-- 곡 제목 입력 -->
+        <div class="flex flex-col gap-1.5">
+            <label for="input-title" class="text-xs font-medium text-zinc-300">곡 제목</label>
+            <input id="input-title" type="text" value="Midnight Mood" placeholder="듣고 있는 곡 제목을 입력하세요" class="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/15 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-white/40 transition">
+        </div>
+
+        <!-- 아티스트 입력 -->
+        <div class="flex flex-col gap-1.5">
+            <label for="input-artist" class="text-xs font-medium text-zinc-300">아티스트</label>
+            <input id="input-artist" type="text" value="Apple Music 감상 중" placeholder="가수 또는 아티스트 이름" class="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/15 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-white/40 transition">
+        </div>
+
+        <!-- 앨범 커버 업로드 -->
+        <div class="flex flex-col gap-2">
+            <label class="text-xs font-medium text-zinc-300">앨범 커버 이미지</label>
+            <div class="flex items-center gap-3">
+                <img id="preview-cover" class="js-cover-img w-14 h-14 rounded-xl object-cover border border-white/15" alt="미리보기">
+                <div class="flex flex-col gap-1.5 flex-1">
+                    <label for="input-cover" class="cursor-pointer text-center px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-medium text-white transition">
+                        이미지 파일 선택
+                    </label>
+                    <input id="input-cover" type="file" accept="image/*" class="hidden">
+                    <button id="btn-reset-cover" class="text-[11px] text-zinc-400 hover:text-zinc-200 transition text-left pl-1">기본 커버로 되돌리기</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 가사 또는 짧은 메모 -->
+        <div class="flex flex-col gap-1.5">
+            <label for="input-lyrics" class="text-xs font-medium text-zinc-300">가사 / 짧은 메모</label>
+            <textarea id="input-lyrics" rows="4" placeholder="화면에 띄워둘 가사나 기분 좋은 메모를 붙여넣어 보세요." class="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/15 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-white/40 transition resize-none custom-scroll">조용히 흐르는 음악과 함께
+잠시 쉬어가는 시간.</textarea>
+        </div>
+
+        <!-- 배경 컬러 무드 선택 -->
+        <div class="flex flex-col gap-2">
+            <label class="text-xs font-medium text-zinc-300">배경 컬러 무드</label>
+            <div class="grid grid-cols-4 gap-2">
+                <button data-mood="indigo" class="mood-btn h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-rose-600 border-2 border-white transition" title="미드나잇 퍼플"></button>
+                <button data-mood="emerald" class="mood-btn h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-cyan-600 border-2 border-transparent opacity-75 hover:opacity-100 transition" title="새벽 숲"></button>
+                <button data-mood="amber" class="mood-btn h-9 rounded-xl bg-gradient-to-br from-amber-500 to-orange-700 border-2 border-transparent opacity-75 hover:opacity-100 transition" title="노을빛"></button>
+                <button data-mood="mono" class="mood-btn h-9 rounded-xl bg-gradient-to-br from-zinc-500 to-zinc-900 border-2 border-transparent opacity-75 hover:opacity-100 transition" title="모노크롬"></button>
+            </div>
+        </div>
+
+        <!-- 단축키 안내 -->
+        <div class="mt-auto pt-4 border-t border-white/10 text-[11px] text-zinc-400 flex flex-col gap-1.5">
+            <div class="flex justify-between">
+                <span>UI 숨기기 / 보이기</span>
+                <kbd class="px-1.5 py-0.5 rounded bg-white/10 text-zinc-200 font-mono">H</kbd>
+            </div>
+            <div class="flex justify-between">
+                <span>전체화면 전환</span>
+                <kbd class="px-1.5 py-0.5 rounded bg-white/10 text-zinc-200 font-mono">F</kbd>
+            </div>
+            <div class="flex justify-between">
+                <span>LP 회전 정지 / 재개</span>
+                <kbd class="px-1.5 py-0.5 rounded bg-white/10 text-zinc-200 font-mono">Space</kbd>
+            </div>
+        </div>
+    </aside>
+
+    <script>
+        // 기본 세련된 SVG 그라데이션 앨범 커버 (외부 URL 실패 방지용)
+        const DEFAULT_COVER = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(`
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+                <defs>
+                    <linearGradient id="g1" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#312e81"/>
+                        <stop offset="50%" stop-color="#701a75"/>
+                        <stop offset="100%" stop-color="#be123c"/>
+                    </linearGradient>
+                    <radialGradient id="g2" cx="30%" cy="30%" r="70%">
+                        <stop offset="0%" stop-color="#ffffff" stop-opacity="0.35"/>
+                        <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+                    </radialGradient>
+                </defs>
+                <rect width="400" height="400" fill="url(#g1)"/>
+                <circle cx="140" cy="140" r="180" fill="url(#g2)"/>
+                <circle cx="200" cy="200" r="90" fill="none" stroke="#ffffff" stroke-opacity="0.2" stroke-width="2"/>
+                <circle cx="200" cy="200" r="130" fill="none" stroke="#ffffff" stroke-opacity="0.12" stroke-width="1.5"/>
+                <text x="200" y="208" font-family="sans-serif" font-size="22" font-weight="700" fill="#ffffff" fill-opacity="0.85" text-anchor="middle" letter-spacing="4">MOOD</text>
+            </svg>
+        `);
+
+        // 앱 상태 관리
+        const state = {
+            theme: 'lp', // lp | ipod | clock | visualizer
+            title: 'Midnight Mood',
+            artist: 'Apple Music 감상 중',
+            lyrics: '조용히 흐르는 음악과 함께\n잠시 쉬어가는 시간.',
+            coverUrl: DEFAULT_COVER,
+            lpPlaying: true,
+            zenMode: false,
+            micActive: false,
+            mood: 'indigo'
+        };
+
+        // 컬러 무드 프리셋
+        const moodPresets = {
+            indigo: ['bg-indigo-600/60', 'bg-rose-600/50', 'bg-violet-500/40'],
+            emerald: ['bg-emerald-500/55', 'bg-cyan-600/50', 'bg-teal-500/40'],
+            amber: ['bg-amber-500/55', 'bg-orange-700/50', 'bg-rose-500/35'],
+            mono: ['bg-zinc-500/40', 'bg-zinc-700/50', 'bg-slate-400/30']
+        };
+
+        // DOM 요소 캐싱
+        const themeButtons = document.querySelectorAll('.theme-btn');
+        const themeViews = document.querySelectorAll('.theme-view');
+        const settingsDrawer = document.getElementById('settings-drawer');
+        const settingsBackdrop = document.getElementById('settings-backdrop');
+        const vinylRecord = document.getElementById('vinyl-record');
+        const tonearm = document.querySelector('.tonearm');
+        const canvas = document.getElementById('visualizer-canvas');
+        const ctx = canvas.getContext('2d');
+
+        // 오디오(마이크) 분석용 변수
+        let audioCtx = null;
+        let analyser = null;
+        let micStream = null;
+        let dataArray = null;
+
+        // 토스트 알림 함수
+        let toastTimer = null;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            toast.classList.remove('opacity-0', 'pointer-events-none', '-translate-y-2');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('opacity-0', 'pointer-events-none', '-translate-y-2');
+            }, 2600);
+        }
+
+        // UI 동기화 (곡명, 아티스트, 가사, 커버)
+        function syncMetadata() {
+            document.querySelectorAll('.js-song-title').forEach(el => el.textContent = state.title || '제목 없음');
+            document.querySelectorAll('.js-song-artist').forEach(el => el.textContent = state.artist || '아티스트 미상');
+            document.querySelectorAll('.js-lyrics-text').forEach(el => el.textContent = state.lyrics || '');
+            document.querySelectorAll('.js-cover-img').forEach(img => {
+                img.src = state.coverUrl;
+            });
+            document.getElementById('bg-cover-blur').style.backgroundImage = `url("${state.coverUrl}")`;
+        }
+
+        // 테마 전환 함수
+        const themeOrder = ['lp', 'ipod', 'clock', 'visualizer'];
+        function setTheme(themeName) {
+            state.theme = themeName;
+            themeViews.forEach(view => view.classList.add('hidden'));
+            const activeView = document.getElementById(`theme-${themeName}`);
+            if (activeView) activeView.classList.remove('hidden');
+
+            themeButtons.forEach(btn => {
+                const isActive = btn.dataset.theme === themeName;
+                btn.classList.toggle('bg-white/15', isActive);
+                btn.classList.toggle('text-white', isActive);
+                btn.classList.toggle('shadow-sm', isActive);
+                btn.classList.toggle('text-zinc-400', !isActive);
+            });
+
+            if (themeName === 'visualizer') {
+                resizeCanvas();
+            }
+        }
+
+        // 배경 무드 변경
+        function setMood(moodName) {
+            state.mood = moodName;
+            const colors = moodPresets[moodName] || moodPresets.indigo;
+            const b1 = document.getElementById('blob1');
+            const b2 = document.getElementById('blob2');
+            const b3 = document.getElementById('blob3');
+
+            Object.values(moodPresets).flat().forEach(cls => {
+                b1.classList.remove(cls);
+                b2.classList.remove(cls);
+                b3.classList.remove(cls);
+            });
+            b1.classList.add(colors[0]);
+            b2.classList.add(colors[1]);
+            b3.classList.add(colors[2]);
+
+            document.querySelectorAll('.mood-btn').forEach(btn => {
+                const active = btn.dataset.mood === moodName;
+                btn.classList.toggle('border-white', active);
+                btn.classList.toggle('border-transparent', !active);
+                btn.classList.toggle('opacity-75', !active);
+            });
+        }
+
+        // 설정 드로어 열기/닫기
+        function toggleSettings(open) {
+            if (open) {
+                settingsDrawer.classList.remove('translate-x-full');
+                settingsBackdrop.classList.remove('opacity-0', 'pointer-events-none');
+            } else {
+                settingsDrawer.classList.add('translate-x-full');
+                settingsBackdrop.classList.add('opacity-0', 'pointer-events-none');
+            }
+        }
+
+        // LP 회전 토글
+        function toggleLpSpin() {
+            state.lpPlaying = !state.lpPlaying;
+            vinylRecord.classList.toggle('vinyl-paused', !state.lpPlaying);
+            tonearm.classList.toggle('tonearm-playing', state.lpPlaying);
+            tonearm.classList.toggle('tonearm-idle', !state.lpPlaying);
+            document.getElementById('label-spin').textContent = state.lpPlaying ? '턴테이블 정지' : '턴테이블 재생';
+            const icon = document.getElementById('icon-spin');
+            icon.setAttribute('data-lucide', state.lpPlaying ? 'pause' : 'play');
+            lucide.createIcons();
+        }
+
+        // 집중(UI 숨기기) 모드 토글
+        let zenHintTimer = null;
+        function toggleZenMode(forceState) {
+            state.zenMode = typeof forceState === 'boolean' ? forceState : !state.zenMode;
+            document.body.classList.toggle('zen-mode', state.zenMode);
+            const hint = document.getElementById('zen-hint');
+            if (state.zenMode) {
+                hint.classList.remove('opacity-0');
+                clearTimeout(zenHintTimer);
+                zenHintTimer = setTimeout(() => hint.classList.add('opacity-0'), 2800);
+            } else {
+                hint.classList.add('opacity-0');
+            }
+        }
+
+        // 전체화면 전환
+        function toggleFullscreen() {
+            try {
+                if (!document.fullscreenElement) {
+                    document.documentElement.requestFullscreen();
+                } else {
+                    document.exitFullscreen();
+                }
+            } catch (e) {
+                showToast('이 브라우저 환경에서는 전체화면이 제한됩니다.');
+            }
+        }
+
+        // 실시간 시계 업데이트
+        const weekdays = ['일', '월', '화', '수', '목', '금', '토'];
+        function updateClock() {
+            const now = new Date();
+            const hh = String(now.getHours()).padStart(2, '0');
+            const mm = String(now.getMinutes()).padStart(2, '0');
+            const ss = String(now.getSeconds()).padStart(2, '0');
+
+            document.getElementById('clock-time').textContent = `${hh}:${mm}`;
+            document.getElementById('clock-seconds').textContent = ss;
+            document.querySelectorAll('.js-clock-mini').forEach(el => el.textContent = `${hh}:${mm}`);
+
+            const y = now.getFullYear();
+            const m = now.getMonth() + 1;
+            const d = now.getDate();
+            const w = weekdays[now.getDay()];
+            document.getElementById('clock-date').textContent = `${y}년 ${m}월 ${d}일 ${w}요일`;
+        }
+
+        // 마이크 연동 토글 (Web Audio API)
+        async function toggleMic() {
+            const icon = document.getElementById('icon-mic');
+            const label = document.getElementById('label-mic');
+            const badge = document.getElementById('mic-badge');
+            const vizStatus = document.getElementById('viz-status-text');
+
+            if (state.micActive) {
+                if (micStream) micStream.getTracks().forEach(t => t.stop());
+                if (audioCtx) audioCtx.close();
+                state.micActive = false;
+                icon.setAttribute('data-lucide', 'mic-off');
+                label.textContent = '마이크 꺼짐';
+                badge.classList.add('hidden');
+                vizStatus.innerHTML = '현재 <span class="text-sky-300 font-medium">앰비언트 시뮬레이션</span> 모드입니다. 상단의 마이크 버튼을 켜면 실제 소리에 반응합니다.';
+                lucide.createIcons();
+                showToast('마이크 반응 모드가 꺼졌습니다.');
+                return;
+            }
+
+            try {
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    throw new Error('마이크 API 미지원');
+                }
+                micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const source = audioCtx.createMediaStreamSource(micStream);
+                analyser = audioCtx.createAnalyser();
+                analyser.fftSize = 128;
+                source.connect(analyser);
+                dataArray = new Uint8Array(analyser.frequencyBinCount);
+
+                state.micActive = true;
+                icon.setAttribute('data-lucide', 'mic');
+                label.textContent = '마이크 켜짐';
+                badge.classList.remove('hidden');
+                vizStatus.innerHTML = '현재 <span class="text-rose-300 font-medium">실시간 마이크 반응</span> 모드입니다. 주변 소리에 맞춰 움직입니다.';
+                lucide.createIcons();
+                showToast('마이크가 연결되었습니다! 소리에 맞춰 반응합니다.');
+            } catch (err) {
+                showToast('마이크 권한을 얻지 못해 시뮬레이션 모드를 유지합니다.');
+            }
+        }
+
+        // 캔버스 리사이징 (반응형 & 레티나 대응)
+        function resizeCanvas() {
+            const parent = canvas.parentElement;
+            if (!parent) return;
+            const dpr = window.devicePixelRatio || 1;
+            const rect = parent.getBoundingClientRect();
+            if (rect.width === 0 || rect.height === 0) return;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        // 비주얼라이저 렌더링 루프
+        let simTime = 0;
+        function renderVisualizer() {
+            simTime += 0.04;
+            const barCount = 48;
+            let levels = new Array(barCount).fill(0);
+            let energy = 0;
+
+            if (state.micActive && analyser && dataArray) {
+                analyser.getByteFrequencyData(dataArray);
+                for (let i = 0; i < barCount; i++) {
+                    const idx = Math.floor((i / barCount) * (dataArray.length * 0.8));
+                    const val = dataArray[idx] / 255;
+                    levels[i] = val;
+                    energy += val;
+                }
+                energy /= barCount;
+            } else {
+                // 부드러운 앰비언트 시뮬레이션 파형
+                for (let i = 0; i < barCount; i++) {
+                    const wave1 = Math.sin(simTime * 1.4 + i * 0.28) * 0.5 + 0.5;
+                    const wave2 = Math.cos(simTime * 0.9 - i * 0.16) * 0.5 + 0.5;
+                    const centerWeight = 1 - Math.abs((i - barCount / 2) / (barCount / 2)) * 0.55;
+                    const val = (wave1 * 0.6 + wave2 * 0.4) * centerWeight * 0.72 + 0.08;
+                    levels[i] = val;
+                    energy += val;
+                }
+                energy /= barCount;
+            }
+
+            // 1. LP 후광 반응 효과
+            const lpGlow = document.getElementById('lp-glow');
+            if (lpGlow && state.theme === 'lp') {
+                const scale = 0.92 + energy * 0.28;
+                lpGlow.style.transform = `scale(${scale.toFixed(3)})`;
+            }
+
+            // 2. 클래식 아이팟 미니 바 반응
+            const ipodBars = document.getElementById('ipod-bars');
+            if (ipodBars && state.theme === 'ipod') {
+                const spans = ipodBars.querySelectorAll('span');
+                spans.forEach((span, idx) => {
+                    const h = 4 + levels[idx * 5] * 14;
+                    span.style.height = `${h.toFixed(1)}px`;
+                });
+            }
+
+            // 3. 비주얼라이저 캔버스 그리기
+            if (state.theme === 'visualizer') {
+                const width = canvas.width / (window.devicePixelRatio || 1);
+                const height = canvas.height / (window.devicePixelRatio || 1);
+                if (width > 0 && height > 0) {
+                    ctx.clearRect(0, 0, width, height);
+                    const gap = 4;
+                    const barWidth = Math.max(2, (width - gap * (barCount - 1)) / barCount);
+
+                    const grad = ctx.createLinearGradient(0, height, 0, 0);
+                    grad.addColorStop(0, 'rgba(99, 102, 241, 0.85)');
+                    grad.addColorStop(0.5, 'rgba(192, 132, 252, 0.9)');
+                    grad.addColorStop(1, 'rgba(251, 113, 133, 0.95)');
+                    ctx.fillStyle = grad;
+
+                    for (let i = 0; i < barCount; i++) {
+                        const barHeight = Math.max(6, levels[i] * height * 0.88);
+                        const x = i * (barWidth + gap);
+                        const y = (height - barHeight) / 2;
+
+                        // 둥근 막대 그리기
+                        ctx.beginPath();
+                        if (ctx.roundRect) {
+                            ctx.roundRect(x, y, barWidth, barHeight, 999);
+                        } else {
+                            ctx.rect(x, y, barWidth, barHeight);
+                        }
+                        ctx.fill();
+                    }
+                }
+            }
+
+            requestAnimationFrame(renderVisualizer);
+        }
+
+        // 이벤트 리스너 등록
+        function initEvents() {
+            // 테마 버튼
+            themeButtons.forEach(btn => {
+                btn.addEventListener('click', () => setTheme(btn.dataset.theme));
+            });
+
+            // 아이팟 휠 버튼
+            document.getElementById('ipod-prev').addEventListener('click', () => {
+                const idx = (themeOrder.indexOf(state.theme) - 1 + themeOrder.length) % themeOrder.length;
+                setTheme(themeOrder[idx]);
+            });
+            document.getElementById('ipod-next').addEventListener('click', () => {
+                const idx = (themeOrder.indexOf(state.theme) + 1) % themeOrder.length;
+                setTheme(themeOrder[idx]);
+            });
+            document.getElementById('ipod-center').addEventListener('click', () => toggleSettings(true));
+            document.getElementById('ipod-play').addEventListener('click', () => toggleSettings(true));
+
+            // 상단 편의 버튼
+            document.getElementById('btn-mic').addEventListener('click', toggleMic);
+            document.getElementById('btn-settings').addEventListener('click', () => toggleSettings(true));
+            document.getElementById('btn-close-settings').addEventListener('click', () => toggleSettings(false));
+            settingsBackdrop.addEventListener('click', () => toggleSettings(false));
+            document.getElementById('btn-zen').addEventListener('click', () => toggleZenMode(true));
+            document.getElementById('btn-fullscreen').addEventListener('click', toggleFullscreen);
+
+            // 집중 모드 중 화면 클릭 시 복귀
+            document.addEventListener('click', (e) => {
+                if (state.zenMode) {
+                    toggleZenMode(false);
+                }
+            });
+
+            // LP 클릭/버튼 회전 토글
+            vinylRecord.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (state.zenMode) return toggleZenMode(false);
+                toggleLpSpin();
+            });
+            document.getElementById('btn-toggle-spin').addEventListener('click', toggleLpSpin);
+
+            // 곡 정보 실시간 입력
+            document.getElementById('input-title').addEventListener('input', (e) => {
+                state.title = e.target.value;
+                syncMetadata();
+            });
+            document.getElementById('input-artist').addEventListener('input', (e) => {
+                state.artist = e.target.value;
+                syncMetadata();
+            });
+            document.getElementById('input-lyrics').addEventListener('input', (e) => {
+                state.lyrics = e.target.value;
+                syncMetadata();
+            });
+
+            // 앨범 커버 이미지 업로드
+            document.getElementById('input-cover').addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    state.coverUrl = ev.target.result;
+                    syncMetadata();
+                    showToast('앨범 커버가 적용되었습니다.');
+                };
+                reader.readAsDataURL(file);
+            });
+            document.getElementById('btn-reset-cover').addEventListener('click', () => {
+                state.coverUrl = DEFAULT_COVER;
+                syncMetadata();
+                showToast('기본 커버로 되돌렸습니다.');
+            });
+
+            // 배경 컬러 무드
+            document.querySelectorAll('.mood-btn').forEach(btn => {
+                btn.addEventListener('click', () => setMood(btn.dataset.mood));
+            });
+
+            // 단축키 지원
+            document.addEventListener('keydown', (e) => {
+                if (['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
+                const key = e.key.toLowerCase();
+                if (key === 'h') toggleZenMode();
+                if (key === 'f') toggleFullscreen();
+                if (key === ' ' && state.theme === 'lp') {
+                    e.preventDefault();
+                    toggleLpSpin();
+                }
+            });
+
+            // 전체화면 아이콘 갱신
+            document.addEventListener('fullscreenchange', () => {
+                const icon = document.getElementById('icon-fullscreen');
+                icon.setAttribute('data-lucide', document.fullscreenElement ? 'minimize' : 'maximize');
+                lucide.createIcons();
+            });
+
+            window.addEventListener('resize', resizeCanvas);
+        }
+
+        // 초기화 실행
+        window.onload = function () {
+            lucide.createIcons();
+            syncMetadata();
+            updateClock();
+            setInterval(updateClock, 1000);
+            initEvents();
+            resizeCanvas();
+            renderVisualizer();
+        };
+    </script>
+</body>
+</html>
